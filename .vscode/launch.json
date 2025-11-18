@@ -9,6 +9,13 @@
             "name": "MainInteractivo",
             "request": "launch",
             "mainClass": "MainInteractivivoEjemplo.MainInteractivo",
+            "projectName": "Proyecto-final---Estructura-de-datos_30cc0182"
+        },
+        {
+            "type": "java",
+            "name": "MainInteractivo",
+            "request": "launch",
+            "mainClass": "MainInteractivivoEjemplo.MainInteractivo",
             "projectName": "Proyecto-final---Estructura-de-datos_4e244157"
         },
         {

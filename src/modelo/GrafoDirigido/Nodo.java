@@ -8,10 +8,33 @@ public class Nodo {
     private int nivelRiesgo;
     private InventarioRecursos inventario;
 
+    // Constantes de validación para el nivel de riesgo
+    public static final int NIVEL_RIESGO_MINIMO = 1;
+    public static final int NIVEL_RIESGO_MAXIMO = 10;
+
     public Nodo(String nombreZona, int nivelRiesgo) {
         this.nombreZona = nombreZona;
-        this.nivelRiesgo = nivelRiesgo;
+        this.nivelRiesgo = validarNivelRiesgo(nivelRiesgo);
         this.inventario = new InventarioRecursos();
+    }
+
+    // Método privado encargado de validar el nivel de riesgo
+    private int validarNivelRiesgo(int nivel) {
+        // Verifica que el nivel no sea negativo
+        if (nivel < NIVEL_RIESGO_MINIMO) {
+            throw new IllegalArgumentException(
+                "Error: El nivel de riesgo no puede ser menor a " + NIVEL_RIESGO_MINIMO + 
+                ". Valor ingresado: " + nivel
+            );
+        }
+        // Verifica que el nivel no exceda el máximo
+        if (nivel > NIVEL_RIESGO_MAXIMO) {
+            throw new IllegalArgumentException(
+                "Error: El nivel de riesgo no puede ser mayor a " + NIVEL_RIESGO_MAXIMO + 
+                ". Valor ingresado: " + nivel
+            );
+        }
+        return nivel;
     }
 
     // Método encargado de retornar el nombre de la zona que representa este nodo

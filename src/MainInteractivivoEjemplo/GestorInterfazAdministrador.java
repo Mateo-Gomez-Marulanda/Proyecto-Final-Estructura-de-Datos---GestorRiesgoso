@@ -2,6 +2,8 @@ package MainInteractivivoEjemplo;
 
 import javax.swing.*;
 import javax.swing.border.TitledBorder;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
 import java.awt.*;
 import java.awt.event.ActionEvent;
 import java.util.*;
@@ -90,7 +92,29 @@ public class GestorInterfazAdministrador {
         JTextField textNombre = new JTextField(15);
 
         JLabel labelRiesgo = new JLabel("Nivel de Riesgo (1-10):");
-        JSpinner spinnerRiesgo = new JSpinner(new SpinnerNumberModel(5, 1, 10, 1));
+        JSpinner spinnerRiesgo = new JSpinner(new SpinnerNumberModel(1, 1, 10, 1));
+        
+        // Configurar editor personalizado para validar entrada manual
+        JSpinner.NumberEditor editorRiesgo = new JSpinner.NumberEditor(spinnerRiesgo, "#");
+        spinnerRiesgo.setEditor(editorRiesgo);
+        
+        // Agregar DocumentListener para validar mientras se escribe
+        editorRiesgo.getTextField().getDocument().addDocumentListener(new DocumentListener() {
+            @Override
+            public void insertUpdate(DocumentEvent e) {
+                validarNivelRiesgoSpinner(editorRiesgo, spinnerRiesgo, frameAdmin);
+            }
+
+            @Override
+            public void removeUpdate(DocumentEvent e) {
+                validarNivelRiesgoSpinner(editorRiesgo, spinnerRiesgo, frameAdmin);
+            }
+
+            @Override
+            public void changedUpdate(DocumentEvent e) {
+                validarNivelRiesgoSpinner(editorRiesgo, spinnerRiesgo, frameAdmin);
+            }
+        });
 
         JButton btnAgregarZona = new JButton("Agregar Zona");
         btnAgregarZona.addActionListener(e -> {
@@ -102,16 +126,34 @@ public class GestorInterfazAdministrador {
                 return;
             }
 
-            Nodo nuevoNodo = new Nodo(nombre, riesgo);
-            gestion.agregarNodo(nuevoNodo);
-            
-            JOptionPane.showMessageDialog(frameAdmin, "Zona '" + nombre + "' agregada exitosamente.", "Exito", JOptionPane.INFORMATION_MESSAGE);
-            
-            textNombre.setText("");
-            spinnerRiesgo.setValue(5);
-            actualizarComboZonas();
-            invalidarCacheRutas();
-            actualizarInfo();
+            // Validación del nivel de riesgo
+            if (riesgo < Nodo.NIVEL_RIESGO_MINIMO || riesgo > Nodo.NIVEL_RIESGO_MAXIMO) {
+                JOptionPane.showMessageDialog(frameAdmin, 
+                    "ERROR DE VALIDACIÓN\n\n" +
+                    "El nivel de riesgo debe estar entre " + Nodo.NIVEL_RIESGO_MINIMO + " y " + Nodo.NIVEL_RIESGO_MAXIMO + ".\n" +
+                    "Valor ingresado: " + riesgo + "\n\n" +
+                    "Por favor, seleccione un valor válido.", 
+                    "Validación de Nivel de Riesgo", JOptionPane.ERROR_MESSAGE);
+                spinnerRiesgo.setValue(5); // Restaurar a valor por defecto
+                return;
+            }
+
+            try {
+                Nodo nuevoNodo = new Nodo(nombre, riesgo);
+                gestion.agregarNodo(nuevoNodo);
+                
+                JOptionPane.showMessageDialog(frameAdmin, "Zona '" + nombre + "' agregada exitosamente.", "Exito", JOptionPane.INFORMATION_MESSAGE);
+                
+                textNombre.setText("");
+                spinnerRiesgo.setValue(5);
+                actualizarComboZonas();
+                invalidarCacheRutas();
+                actualizarInfo();
+            } catch (IllegalArgumentException ex) {
+                JOptionPane.showMessageDialog(frameAdmin, 
+                    "ERROR: " + ex.getMessage(), 
+                    "Error de Validación", JOptionPane.ERROR_MESSAGE);
+            }
         });
 
         JLabel labelEliminar = new JLabel("Eliminar Zona:");
@@ -199,15 +241,10 @@ public class GestorInterfazAdministrador {
                 String destino = (String) comboDestino.getSelectedItem();
                 double distancia = Double.parseDouble(textDistancia.getText());
 
-                if (distancia <= 0) {
-                    JOptionPane.showMessageDialog(frameAdmin, "La distancia debe ser mayor a 0.", "Error", JOptionPane.ERROR_MESSAGE);
-                    return;
-                }
-
                 Nodo nodoOrigen = buscarNodo(origen);
                 Nodo nodoDestino = buscarNodo(destino);
 
-                if (nodoOrigen != null && nodoDestino != null && !nodoOrigen.equals(nodoDestino)) {
+                if (nodoOrigen != null && nodoDestino != null) {
                     gestion.agregarRuta(nodoOrigen, nodoDestino, distancia);
                     JOptionPane.showMessageDialog(frameAdmin, "Ruta agregada exitosamente.", "Exito", JOptionPane.INFORMATION_MESSAGE);
                     textDistancia.setText("");
@@ -216,6 +253,8 @@ public class GestorInterfazAdministrador {
                 }
             } catch (NumberFormatException ex) {
                 JOptionPane.showMessageDialog(frameAdmin, "Ingrese una distancia valida.", "Error", JOptionPane.ERROR_MESSAGE);
+            } catch (IllegalArgumentException ex) {
+                JOptionPane.showMessageDialog(frameAdmin, ex.getMessage(), "Error de Validación", JOptionPane.ERROR_MESSAGE);
             }
         });
 
@@ -243,27 +282,67 @@ public class GestorInterfazAdministrador {
         JLabel labelTipo = new JLabel("Tipo de Recurso:");
         JTextField textTipo = new JTextField(12);
 
-        JLabel labelCantidad = new JLabel("Cantidad:");
-        JSpinner spinnerCantidad = new JSpinner(new SpinnerNumberModel(10, 1, 10000, 10));
+        JLabel labelCantidad = new JLabel("Cantidad (1-9999):");
+        JSpinner spinnerCantidad = new JSpinner(new SpinnerNumberModel(10, 1, 9999, 10));
+        
+        // Configurar editor personalizado para validar entrada manual de cantidad
+        JSpinner.NumberEditor editorCantidad = new JSpinner.NumberEditor(spinnerCantidad, "#");
+        spinnerCantidad.setEditor(editorCantidad);
+        
+        // Agregar DocumentListener para validar mientras se escribe
+        editorCantidad.getTextField().getDocument().addDocumentListener(new DocumentListener() {
+            @Override
+            public void insertUpdate(DocumentEvent e) {
+                validarCantidadSpinner(editorCantidad, spinnerCantidad, frameAdmin);
+            }
+
+            @Override
+            public void removeUpdate(DocumentEvent e) {
+                validarCantidadSpinner(editorCantidad, spinnerCantidad, frameAdmin);
+            }
+
+            @Override
+            public void changedUpdate(DocumentEvent e) {
+                validarCantidadSpinner(editorCantidad, spinnerCantidad, frameAdmin);
+            }
+        });
 
         JButton btnAgregarRecurso = new JButton("Agregar");
         btnAgregarRecurso.addActionListener(e -> {
             String tipo = textTipo.getText().trim();
             int cantidad = (int) spinnerCantidad.getValue();
 
+            // Validar que el tipo no este vacio
             if (tipo.isEmpty()) {
-                JOptionPane.showMessageDialog(frameAdmin, "Ingrese un tipo de recurso.", "Error", JOptionPane.ERROR_MESSAGE);
+                JOptionPane.showMessageDialog(frameAdmin, 
+                    "Ingrese un tipo de recurso.", 
+                    "Error", JOptionPane.ERROR_MESSAGE);
                 return;
             }
 
-            Recurso recurso = new Recurso(tipo, cantidad);
-            almacen.agregarRecurso(recurso);
-            
-            JOptionPane.showMessageDialog(frameAdmin, cantidad + " unidades de '" + tipo + "' agregadas.", "Exito", JOptionPane.INFORMATION_MESSAGE);
-            
-            textTipo.setText("");
-            spinnerCantidad.setValue(10);
-            actualizarInfo();
+            try {
+                // Intentar crear el recurso con validaciones
+                Recurso recurso = new Recurso(tipo, cantidad);
+                
+                // Intentar agregarlo al almacen
+                almacen.agregarRecurso(recurso);
+                
+                // Si todo fue exitoso, mostrar mensaje de exito
+                JOptionPane.showMessageDialog(frameAdmin, 
+                    cantidad + " unidades de '" + tipo.toLowerCase() + "' agregadas exitosamente.", 
+                    "Exito", 
+                    JOptionPane.INFORMATION_MESSAGE);
+                
+                textTipo.setText("");
+                spinnerCantidad.setValue(10);
+                actualizarInfo();
+            } catch (IllegalArgumentException ex) {
+                // Capturar la excepcion y mostrar el mensaje de error
+                JOptionPane.showMessageDialog(frameAdmin, 
+                    "ERROR AL AGREGAR RECURSO:\n\n" + ex.getMessage(), 
+                    "Error de Validacion", 
+                    JOptionPane.ERROR_MESSAGE);
+            }
         });
 
         panelRecursos.add(labelTipo);
@@ -739,6 +818,140 @@ public class GestorInterfazAdministrador {
         }
 
         areaInfo.setText(sb.toString());
+    }
+
+    private void validarCantidadSpinner(JSpinner.NumberEditor editor, JSpinner spinner, JFrame frame) {
+        SwingUtilities.invokeLater(() -> {
+            try {
+                String texto = editor.getTextField().getText().trim();
+                
+                if (texto.isEmpty()) {
+                    return;
+                }
+                
+                // Validar caracteres invalidos
+                if (!texto.matches("-?\\d+")) {
+                    JOptionPane.showMessageDialog(frame, 
+                        "ERROR DE ENTRADA\n\n" +
+                        "La cantidad debe ser un numero entero.\n" +
+                        "No se aceptan decimales, simbolos o letras.\n" +
+                        "Rango permitido: 1 a 9999", 
+                        "Entrada Invalida", JOptionPane.ERROR_MESSAGE);
+                    spinner.setValue(10);
+                    editor.getTextField().setText("10");
+                    return;
+                }
+                
+                int valor = Integer.parseInt(texto);
+                
+                // Rechazar negativos
+                if (valor < 0) {
+                    JOptionPane.showMessageDialog(frame, 
+                        "ERROR DE VALIDACION\n\n" +
+                        "No se aceptan numeros negativos.\n" +
+                        "Valor ingresado: " + valor + "\n" +
+                        "Rango permitido: 1 a 9999", 
+                        "Numero Negativo No Permitido", JOptionPane.ERROR_MESSAGE);
+                    spinner.setValue(10);
+                    editor.getTextField().setText("10");
+                    return;
+                }
+                
+                // Rechazar cero
+                if (valor == 0) {
+                    JOptionPane.showMessageDialog(frame, 
+                        "ERROR DE VALIDACION\n\n" +
+                        "La cantidad debe ser al menos 1.\n" +
+                        "Valor ingresado: " + valor + "\n" +
+                        "Rango permitido: 1 a 9999", 
+                        "Cantidad Invalida", JOptionPane.ERROR_MESSAGE);
+                    spinner.setValue(10);
+                    editor.getTextField().setText("10");
+                    return;
+                }
+                
+                // Rechazar mayores a 9999
+                if (valor > 9999) {
+                    JOptionPane.showMessageDialog(frame, 
+                        "ERROR DE VALIDACION\n\n" +
+                        "La cantidad no puede exceder 9999.\n" +
+                        "Valor ingresado: " + valor + "\n" +
+                        "Rango permitido: 1 a 9999", 
+                        "Cantidad Fuera de Rango", JOptionPane.ERROR_MESSAGE);
+                    spinner.setValue(10);
+                    editor.getTextField().setText("10");
+                }
+            } catch (NumberFormatException ex) {
+                // Ignorar si aun esta escribiendo
+            }
+        });
+    }
+
+    private void validarNivelRiesgoSpinner(JSpinner.NumberEditor editor, JSpinner spinner, JFrame frame) {
+        SwingUtilities.invokeLater(() -> {
+            try {
+                String texto = editor.getTextField().getText().trim();
+                
+                if (texto.isEmpty()) {
+                    return;
+                }
+                
+                // Validar caracteres invalidos
+                if (!texto.matches("-?\\d+")) {
+                    JOptionPane.showMessageDialog(frame, 
+                        "ERROR DE ENTRADA\n\n" +
+                        "El nivel de riesgo debe ser un numero entero.\n" +
+                        "No se aceptan decimales, simbolos o letras.\n" +
+                        "Rango permitido: 1 a 10", 
+                        "Entrada Invalida", JOptionPane.ERROR_MESSAGE);
+                    spinner.setValue(1);
+                    editor.getTextField().setText("1");
+                    return;
+                }
+                
+                int valor = Integer.parseInt(texto);
+                
+                // Rechazar negativos
+                if (valor < 0) {
+                    JOptionPane.showMessageDialog(frame, 
+                        "ERROR DE VALIDACION\n\n" +
+                        "No se aceptan numeros negativos.\n" +
+                        "Valor ingresado: " + valor + "\n" +
+                        "Rango permitido: 1 a 10", 
+                        "Numero Negativo No Permitido", JOptionPane.ERROR_MESSAGE);
+                    spinner.setValue(1);
+                    editor.getTextField().setText("1");
+                    return;
+                }
+                
+                // Rechazar cero
+                if (valor == 0) {
+                    JOptionPane.showMessageDialog(frame, 
+                        "ERROR DE VALIDACION\n\n" +
+                        "El nivel de riesgo debe ser al menos 1.\n" +
+                        "Valor ingresado: " + valor + "\n" +
+                        "Rango permitido: 1 a 10", 
+                        "Nivel de Riesgo Invalido", JOptionPane.ERROR_MESSAGE);
+                    spinner.setValue(1);
+                    editor.getTextField().setText("1");
+                    return;
+                }
+                
+                // Rechazar mayores a 10
+                if (valor > 10) {
+                    JOptionPane.showMessageDialog(frame, 
+                        "ERROR DE VALIDACION\n\n" +
+                        "El nivel de riesgo no puede exceder 10.\n" +
+                        "Valor ingresado: " + valor + "\n" +
+                        "Rango permitido: 1 a 10", 
+                        "Nivel de Riesgo Fuera de Rango", JOptionPane.ERROR_MESSAGE);
+                    spinner.setValue(1);
+                    editor.getTextField().setText("1");
+                }
+            } catch (NumberFormatException ex) {
+                // Ignorar si aun esta escribiendo
+            }
+        });
     }
 
     public void mostrar() {

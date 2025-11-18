@@ -184,6 +184,10 @@ public class GestorInterfazCliente {
             JOptionPane.showMessageDialog(frameCliente, mensaje, "Exito", JOptionPane.INFORMATION_MESSAGE);
             actualizarInfo();
 
+        } catch (IllegalArgumentException ex) {
+            JOptionPane.showMessageDialog(frameCliente, 
+                "Error de validación: " + ex.getMessage(), 
+                "Error", JOptionPane.ERROR_MESSAGE);
         } catch (Exception ex) {
             JOptionPane.showMessageDialog(frameCliente, 
                 "Error durante la distribución: " + ex.getMessage(), 
@@ -226,6 +230,10 @@ public class GestorInterfazCliente {
             JOptionPane.showMessageDialog(frameCliente, mensaje, "Exito", JOptionPane.INFORMATION_MESSAGE);
             actualizarInfo();
 
+        } catch (IllegalArgumentException ex) {
+            JOptionPane.showMessageDialog(frameCliente, 
+                "Error de validación: " + ex.getMessage(), 
+                "Error", JOptionPane.ERROR_MESSAGE);
         } catch (Exception ex) {
             JOptionPane.showMessageDialog(frameCliente, 
                 "Error durante la distribución: " + ex.getMessage(), 

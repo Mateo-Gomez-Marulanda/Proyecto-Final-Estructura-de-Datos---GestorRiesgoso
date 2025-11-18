@@ -14,6 +14,7 @@ public class DistributorRecursos {
     private AlmacenCentral almacen;
     private PlanDijkstra planDijkstra;
     private List<AsignacionRecursos> asignaciones;
+    private List<List<AsignacionRecursos>> historicoDistribuciones;
 
     // Constructor encargado de inicializar el distribuidor con un almacén central
     public DistributorRecursos(AlmacenCentral almacen) {
@@ -22,12 +23,14 @@ public class DistributorRecursos {
         this.planDijkstra = new PlanDijkstra();
         // Crea una lista para almacenar las asignaciones de recursos
         this.asignaciones = new ArrayList<>();
+        // Crea una lista para almacenar el histórico de todas las distribuciones realizadas
+        this.historicoDistribuciones = new ArrayList<>();
     }
 
     // Método encargado de distribuir todos los tipos de recursos a las zonas afectadas de forma proporcional según su riesgo
     public List<AsignacionRecursos> distribuirRecursos(GrafoDirigido grafo, List<Nodo> zonasAfectadas) {
-        // Limpia las asignaciones anteriores
-        asignaciones.clear();
+        // Crea una nueva lista para las asignaciones de esta distribución
+        List<AsignacionRecursos> asignacionesActuales = new ArrayList<>();
 
         // Calcula el riesgo total sumando los niveles de riesgo de todas las zonas
         int riesgoTotal = 0;
@@ -38,7 +41,7 @@ public class DistributorRecursos {
         // Valida que exista riesgo total
         if (riesgoTotal == 0) {
             System.out.println("Error: Riesgo total es 0");
-            return asignaciones;
+            return asignacionesActuales;
         }
 
         // Ordena las zonas por nivel de riesgo de mayor a menor
@@ -82,11 +85,16 @@ public class DistributorRecursos {
                 }
             }
 
-            // Añade la asignación a la lista de asignaciones realizadas
-            asignaciones.add(asignacion);
+            // Añade la asignación a la lista de asignaciones actuales
+            asignacionesActuales.add(asignacion);
         }
 
-        return asignaciones;
+        // Guarda la distribución actual en el histórico
+        historicoDistribuciones.add(asignacionesActuales);
+        // Actualiza la lista de asignaciones para que coincida con las actuales (para compatibilidad)
+        asignaciones = asignacionesActuales;
+
+        return asignacionesActuales;
     }
 
     // Método encargado de distribuir un tipo específico de recurso a las zonas afectadas de forma proporcional
@@ -95,15 +103,15 @@ public class DistributorRecursos {
             List<Nodo> zonasAfectadas, 
             String tipoRecurso) {
         
-        // Limpia las asignaciones anteriores
-        asignaciones.clear();
+        // Crea una nueva lista para las asignaciones de esta distribución específica
+        List<AsignacionRecursos> asignacionesActuales = new ArrayList<>();
 
         // Obtiene la cantidad total disponible del recurso específico
         int cantidadTotal = almacen.obtenerCantidadRecurso(tipoRecurso);
         // Valida que exista cantidad disponible del recurso
         if (cantidadTotal == 0) {
             System.out.println("Error: No hay " + tipoRecurso + " disponible en el almacén");
-            return asignaciones;
+            return asignacionesActuales;
         }
 
         // Calcula el riesgo total de todas las zonas
@@ -142,11 +150,16 @@ public class DistributorRecursos {
                 almacen.restarRecurso(tipoRecurso, cantidadAsignada);
             }
 
-            // Añade la asignación a la lista de asignaciones realizadas
-            asignaciones.add(asignacion);
+            // Añade la asignación a la lista de asignaciones actuales
+            asignacionesActuales.add(asignacion);
         }
 
-        return asignaciones;
+        // Guarda la distribución actual en el histórico
+        historicoDistribuciones.add(asignacionesActuales);
+        // Actualiza la lista de asignaciones para que coincida con las actuales (para compatibilidad)
+        asignaciones = asignacionesActuales;
+
+        return asignacionesActuales;
     }
 
     // Método encargado de retornar todas las asignaciones de recursos realizadas
@@ -154,28 +167,54 @@ public class DistributorRecursos {
         return asignaciones;
     }
 
+    // Método encargado de retornar el histórico completo de todas las distribuciones
+    public List<List<AsignacionRecursos>> getHistoricoDistribuciones() {
+        return historicoDistribuciones;
+    }
+
     // Método encargado de generar un reporte completo de todas las distribuciones realizadas
     public String generarReporte() {
         // Crea un constructor de cadenas para almacenar el reporte
         StringBuilder sb = new StringBuilder();
         // Añade el encabezado del reporte
-        sb.append("=== REPORTE DE DISTRIBUCIÓN DE RECURSOS ===\n");
+        sb.append("=== REPORTE COMPLETO DE DISTRIBUCIÓN DE RECURSOS ===\n");
         // Añade el nombre del almacén central
         sb.append("Almacén Central: ").append(almacen.getNombre()).append("\n");
         // Añade la ubicación del almacén
         sb.append("Ubicación: ").append(almacen.getUbicacion().getNombreZona()).append("\n");
-        // Añade el total de asignaciones realizadas
-        sb.append("Total de asignaciones: ").append(asignaciones.size()).append("\n");
+        // Añade el total de distribuciones realizadas
+        sb.append("Total de distribuciones realizadas: ").append(historicoDistribuciones.size()).append("\n");
+        sb.append("Total de asignaciones acumuladas: ").append(contarTotalAsignaciones()).append("\n");
 
-        // Itera en cada asignación para agregar su información al reporte
-        for (AsignacionRecursos asignacion : asignaciones) {
-            // Convierte cada asignación a String y la añade al reporte
-            sb.append(asignacion.toString());
+        // Itera en cada distribución del histórico
+        for (int i = 0; i < historicoDistribuciones.size(); i++) {
+            sb.append("\n").append("=".repeat(50)).append("\n");
+            sb.append("DISTRIBUCIÓN #").append(i + 1).append("\n");
+            sb.append("=".repeat(50)).append("\n");
+            
+            List<AsignacionRecursos> distribucion = historicoDistribuciones.get(i);
+            sb.append("Total de asignaciones en esta distribución: ").append(distribucion.size()).append("\n");
+            
+            // Itera en cada asignación de la distribución actual para agregar su información
+            for (AsignacionRecursos asignacion : distribucion) {
+                // Convierte cada asignación a String y la añade al reporte
+                sb.append(asignacion.toString());
+            }
         }
 
         // Añade el cierre del reporte
-        sb.append("\n=== FIN DEL REPORTE ===\n");
+        sb.append("\n").append("=".repeat(50)).append("\n");
+        sb.append("=== FIN DEL REPORTE ===\n");
         // Retorna el reporte completo formateado
         return sb.toString();
+    }
+
+    // Método auxiliar para contar el total de asignaciones en todo el histórico
+    private int contarTotalAsignaciones() {
+        int total = 0;
+        for (List<AsignacionRecursos> distribucion : historicoDistribuciones) {
+            total += distribucion.size();
+        }
+        return total;
     }
 }

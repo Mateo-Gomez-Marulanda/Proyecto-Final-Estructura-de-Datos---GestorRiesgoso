@@ -30,11 +30,16 @@ public class AlmacenCentral {
     }
 
     public void agregarRecurso(Recurso recurso) {
-        inventario.agregarRecurso(recurso);
+        try {
+            inventario.agregarRecurso(recurso);
+        } catch (IllegalArgumentException ex) {
+            // Propagar la excepcion hacia la interfaz para mostrar el mensaje de error
+            throw ex;
+        }
     }
 
     public int obtenerCantidadRecurso(String tipo) {
-        Recurso recurso = inventario.getListaRecursos().get(tipo);
+        Recurso recurso = inventario.getListaRecursos().get(tipo.toLowerCase());
         if (recurso != null) {
             return recurso.getCantidad();
         }
@@ -42,7 +47,7 @@ public class AlmacenCentral {
     }
 
     public void restarRecurso(String tipo, int cantidad) {
-        Recurso recurso = inventario.getListaRecursos().get(tipo);
+        Recurso recurso = inventario.getListaRecursos().get(tipo.toLowerCase());
         if (recurso != null) {
             int nuevaCantidad = recurso.getCantidad() - cantidad;
             if (nuevaCantidad >= 0) {
